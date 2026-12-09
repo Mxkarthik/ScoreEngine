@@ -20,39 +20,39 @@ const assert = require("node:assert/strict");
 
 const {
     calculateExtras
-} = require("../../src/rules/extras.rules");
+} = require("../../src/rules/t20/extras.rules");
 
 const {
     validateDelivery,
     isLegalDelivery
-} = require("../../src/rules/delivery.rules");
+} = require("../../src/rules/t20/delivery.rules");
 
 const {
     calculateRuns
-} = require("../../src/rules/runs.rules");
+} = require("../../src/rules/t20/runs.rules");
 
 const {
     validateWicket
-} = require("../../src/rules/wicket.rules");
+} = require("../../src/rules/t20/wicket.rules");
 
 const {
     calculateOvers,
     advanceOver
-} = require("../../src/rules/over.rules");
+} = require("../../src/rules/t20/over.rules");
 
 const {
     rotateStrike
-} = require("../../src/rules/strike.rules");
+} = require("../../src/rules/t20/strike.rules");
 
 const {
     updateBattingStats,
     calculateStrikeRate
-} = require("../../src/rules/batting.rules");
+} = require("../../src/rules/t20/batting.rules");
 
 const {
     updateBowlingStats,
     calculateEconomyRate
-} = require("../../src/rules/bowling.rules");
+} = require("../../src/rules/t20/bowling.rules");
 
 
 const createDelivery = (overrides = {}) => {

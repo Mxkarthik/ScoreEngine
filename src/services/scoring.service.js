@@ -37,41 +37,41 @@ const {
 const {
     calculateExtras,
     calculateTotalExtras
-} = require("../rules/extras.rules");
+} = require("../rules/t20/extras.rules");
 
 const {
     validateDelivery,
     isLegalDelivery
-} = require("../rules/delivery.rules");
+} = require("../rules/t20/delivery.rules");
 
 const {
     calculateRuns
-} = require("../rules/runs.rules");
+} = require("../rules/t20/runs.rules");;
 
 const {
     validateWicket
-} = require("../rules/wicket.rules");
+} = require("../rules/t20/wicket.rules");
 
 const {
     calculateOvers,
     advanceOver
-} = require("../rules/over.rules");
+} = require("../rules/t20/over.rules");
 
 const {
     rotateStrike
-} = require("../rules/strike.rules");
+} = require("../rules/t20/strike.rules");
 
 const {
     createBattingStats,
     updateBattingStats,
     calculateStrikeRate
-} = require("../rules/batting.rules");
+} = require("../rules/t20/batting.rules");
 
 const {
     createBowlingStats,
     updateBowlingStats,
     calculateEconomyRate
-} = require("../rules/bowling.rules");
+} = require("../rules/t20/bowling.rules");
 
 
 // REUSABLE CRUD SERVICE

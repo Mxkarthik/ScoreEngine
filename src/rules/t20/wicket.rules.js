@@ -17,7 +17,7 @@
 
 const {
     WICKET_TYPES
-} = require("../constants/cricket.constants");
+} = require("../../constants/cricket.constants");
 
 
 const validateWicket = (delivery, innings) => {

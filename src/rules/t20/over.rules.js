@@ -17,7 +17,7 @@
 
 const {
     BALLS_PER_OVER
-} = require("../constants/cricket.constants");
+} = require("../../constants/cricket.constants");
 
 
 const calculateOvers = (
