@@ -1,0 +1,29 @@
+{
+  "name": "package.json",
+  "version": "1.0.0",
+  "description": "An Microservice Score Calculation System for Efficient Calculation of Real Time Cricket Score",
+  "homepage": "https://github.com/Mxkarthik/ScoreEngine#readme",
+  "bugs": {
+    "url": "https://github.com/Mxkarthik/ScoreEngine/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mxkarthik/ScoreEngine.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "bin/www.js",
+  "bin": {
+    "package.json": "bin/www.js"
+  },
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node bin/www.js",
+    "dev": "node --watch bin/www.js"
+  }
+}
