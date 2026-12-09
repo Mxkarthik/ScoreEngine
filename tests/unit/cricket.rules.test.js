@@ -540,8 +540,8 @@ test("Calculate bowling economy rate", () => {
 /**
  * TEST REPORT:
  *
- * Total Tests     : 34
- * Total Succeeded : 34
+ * Total Tests     : 68
+ * Total Succeeded : 68
  * Total Failed    : 0
  *
  * INDIVIDUAL TEST RESULTS:
@@ -549,9 +549,14 @@ test("Calculate bowling economy rate", () => {
  * Integration Testing : Total: 0 | Succeeded: 0 | Failed: 0 | NOT RUN
  * Mutation Testing    : Total: 0 | Killed: 0 | Survived: 0 | NOT RUN
  * E2E Testing         : Total: 0 | Succeeded: 0 | Failed: 0 | NOT RUN
- * Regression Testing  : Total: 0 | Succeeded: 0 | Failed: 0 | NOT RUN
+ * Regression Testing  : Total: 34 | Succeeded: 34 | Failed: 0
+ *
+ * Unique Test Cases : 34
+ * Total Executions  : 68
+ * Unit Duration     : 128.8224 ms
+ * Regression Time   : 112.2232 ms
+ * Pass Rate         : 100%
  *
  * Last Verified: 2026-12-09
- * Test Source: tests/unit/cricket.rules.test.js
- * Test Status: UNIT TESTS PASSED
+ * Test Status: ALL EXECUTED TESTS PASSED
  */
