@@ -1,0 +1,678 @@
+{
+  "info": {
+    "name": "Kreeda Scoring Engine V1",
+    "description": "Sequential development-only test workflow for the three scoring APIs. Run the entire collection in order. The first request creates a fresh match ID each run; test records remain in the development database. Expected final state: 10/1, 1.0 overs, version 8. Concurrent scenarios are tested by the separate Node E2E suite. This collection has not been executed in Postman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5001",
+      "type": "string"
+    },
+    {
+      "key": "matchId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Initialize match",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/matches",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"matchId\": \"{{matchId}}\",\n  \"oversPerInnings\": 2,\n  \"battingTeam\": {\n    \"teamId\": \"TEAM_A\",\n    \"playerIds\": [\n      \"A1\",\n      \"A2\",\n      \"A3\",\n      \"A4\"\n    ]\n  },\n  \"bowlingTeam\": {\n    \"teamId\": \"TEAM_B\",\n    \"playerIds\": [\n      \"B1\",\n      \"B2\",\n      \"B3\",\n      \"B4\"\n    ]\n  },\n  \"strikerId\": \"A1\",\n  \"nonStrikerId\": \"A2\",\n  \"bowlerId\": \"B1\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"matchId\", \"POSTMAN-\" + pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(true); });",
+              "const data = body.data;",
+              "const innings = data.innings[0];",
+              "pm.test(\"Team runs\", function () { pm.expect(innings.totalRuns).to.eql(0); });",
+              "pm.test(\"Legal balls\", function () { pm.expect(innings.legalBalls).to.eql(0); });",
+              "pm.test(\"Match version\", function () { pm.expect(data.version).to.eql(0); });",
+              "pm.test(\"Next striker\", function () { pm.expect(innings.strikerId).to.eql(\"A1\"); });",
+              "pm.test(\"Wickets\", function () { pm.expect(innings.wickets).to.eql(0); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "02 Reject duplicate initialization",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/matches",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"matchId\": \"{{matchId}}\",\n  \"oversPerInnings\": 2,\n  \"battingTeam\": {\n    \"teamId\": \"TEAM_A\",\n    \"playerIds\": [\n      \"A1\",\n      \"A2\",\n      \"A3\",\n      \"A4\"\n    ]\n  },\n  \"bowlingTeam\": {\n    \"teamId\": \"TEAM_B\",\n    \"playerIds\": [\n      \"B1\",\n      \"B2\",\n      \"B3\",\n      \"B4\"\n    ]\n  },\n  \"strikerId\": \"A1\",\n  \"nonStrikerId\": \"A2\",\n  \"bowlerId\": \"B1\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "03 Four runs",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/matches/{{matchId}}/deliveries",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deliveryId\": \"D001\",\n  \"expectedVersion\": 0,\n  \"inningsNumber\": 1,\n  \"strikerId\": \"A1\",\n  \"bowlerId\": \"B1\",\n  \"batRuns\": 4,\n  \"boundary\": 4,\n  \"completedRuns\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(true); });",
+              "const data = body.data;",
+              "const innings = data.innings[0];",
+              "pm.test(\"Team runs\", function () { pm.expect(innings.totalRuns).to.eql(4); });",
+              "pm.test(\"Legal balls\", function () { pm.expect(innings.legalBalls).to.eql(1); });",
+              "pm.test(\"Match version\", function () { pm.expect(data.version).to.eql(1); });",
+              "pm.test(\"Next striker\", function () { pm.expect(innings.strikerId).to.eql(\"A1\"); });",
+              "pm.test(\"Wickets\", function () { pm.expect(innings.wickets).to.eql(0); });",
+              "pm.test(\"Duplicate flag\", function () { pm.expect(data.duplicate).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "04 Identical retry \u2014 no double scoring",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/matches/{{matchId}}/deliveries",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deliveryId\": \"D001\",\n  \"expectedVersion\": 0,\n  \"inningsNumber\": 1,\n  \"strikerId\": \"A1\",\n  \"bowlerId\": \"B1\",\n  \"batRuns\": 4,\n  \"boundary\": 4,\n  \"completedRuns\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(true); });",
+              "const data = body.data;",
+              "const innings = data.innings[0];",
+              "pm.test(\"Team runs\", function () { pm.expect(innings.totalRuns).to.eql(4); });",
+              "pm.test(\"Legal balls\", function () { pm.expect(innings.legalBalls).to.eql(1); });",
+              "pm.test(\"Match version\", function () { pm.expect(data.version).to.eql(1); });",
+              "pm.test(\"Next striker\", function () { pm.expect(innings.strikerId).to.eql(\"A1\"); });",
+              "pm.test(\"Wickets\", function () { pm.expect(innings.wickets).to.eql(0); });",
+              "pm.test(\"Duplicate flag\", function () { pm.expect(data.duplicate).to.eql(true); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "05 Reject conflicting delivery ID",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/matches/{{matchId}}/deliveries",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deliveryId\": \"D001\",\n  \"expectedVersion\": 0,\n  \"inningsNumber\": 1,\n  \"strikerId\": \"A1\",\n  \"bowlerId\": \"B1\",\n  \"batRuns\": 6,\n  \"boundary\": 6,\n  \"completedRuns\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "06 Wide",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/matches/{{matchId}}/deliveries",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deliveryId\": \"D002\",\n  \"expectedVersion\": 1,\n  \"inningsNumber\": 1,\n  \"strikerId\": \"A1\",\n  \"bowlerId\": \"B1\",\n  \"extras\": {\n    \"wide\": 1\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(true); });",
+              "const data = body.data;",
+              "const innings = data.innings[0];",
+              "pm.test(\"Team runs\", function () { pm.expect(innings.totalRuns).to.eql(5); });",
+              "pm.test(\"Legal balls\", function () { pm.expect(innings.legalBalls).to.eql(1); });",
+              "pm.test(\"Match version\", function () { pm.expect(data.version).to.eql(2); });",
+              "pm.test(\"Next striker\", function () { pm.expect(innings.strikerId).to.eql(\"A1\"); });",
+              "pm.test(\"Wickets\", function () { pm.expect(innings.wickets).to.eql(0); });",
+              "pm.test(\"Duplicate flag\", function () { pm.expect(data.duplicate).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "07 No-ball and single",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/matches/{{matchId}}/deliveries",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deliveryId\": \"D003\",\n  \"expectedVersion\": 2,\n  \"inningsNumber\": 1,\n  \"strikerId\": \"A1\",\n  \"bowlerId\": \"B1\",\n  \"batRuns\": 1,\n  \"completedRuns\": 1,\n  \"extras\": {\n    \"noBall\": 1\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(true); });",
+              "const data = body.data;",
+              "const innings = data.innings[0];",
+              "pm.test(\"Team runs\", function () { pm.expect(innings.totalRuns).to.eql(7); });",
+              "pm.test(\"Legal balls\", function () { pm.expect(innings.legalBalls).to.eql(1); });",
+              "pm.test(\"Match version\", function () { pm.expect(data.version).to.eql(3); });",
+              "pm.test(\"Next striker\", function () { pm.expect(innings.strikerId).to.eql(\"A2\"); });",
+              "pm.test(\"Wickets\", function () { pm.expect(innings.wickets).to.eql(0); });",
+              "pm.test(\"Duplicate flag\", function () { pm.expect(data.duplicate).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "08 Two byes",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/matches/{{matchId}}/deliveries",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deliveryId\": \"D004\",\n  \"expectedVersion\": 3,\n  \"inningsNumber\": 1,\n  \"strikerId\": \"A2\",\n  \"bowlerId\": \"B1\",\n  \"completedRuns\": 2,\n  \"extras\": {\n    \"bye\": 2\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(true); });",
+              "const data = body.data;",
+              "const innings = data.innings[0];",
+              "pm.test(\"Team runs\", function () { pm.expect(innings.totalRuns).to.eql(9); });",
+              "pm.test(\"Legal balls\", function () { pm.expect(innings.legalBalls).to.eql(2); });",
+              "pm.test(\"Match version\", function () { pm.expect(data.version).to.eql(4); });",
+              "pm.test(\"Next striker\", function () { pm.expect(innings.strikerId).to.eql(\"A2\"); });",
+              "pm.test(\"Wickets\", function () { pm.expect(innings.wickets).to.eql(0); });",
+              "pm.test(\"Duplicate flag\", function () { pm.expect(data.duplicate).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "09 Leg-bye",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/matches/{{matchId}}/deliveries",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deliveryId\": \"D005\",\n  \"expectedVersion\": 4,\n  \"inningsNumber\": 1,\n  \"strikerId\": \"A2\",\n  \"bowlerId\": \"B1\",\n  \"completedRuns\": 1,\n  \"extras\": {\n    \"legBye\": 1\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(true); });",
+              "const data = body.data;",
+              "const innings = data.innings[0];",
+              "pm.test(\"Team runs\", function () { pm.expect(innings.totalRuns).to.eql(10); });",
+              "pm.test(\"Legal balls\", function () { pm.expect(innings.legalBalls).to.eql(3); });",
+              "pm.test(\"Match version\", function () { pm.expect(data.version).to.eql(5); });",
+              "pm.test(\"Next striker\", function () { pm.expect(innings.strikerId).to.eql(\"A1\"); });",
+              "pm.test(\"Wickets\", function () { pm.expect(innings.wickets).to.eql(0); });",
+              "pm.test(\"Duplicate flag\", function () { pm.expect(data.duplicate).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "10 Bowled wicket",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/matches/{{matchId}}/deliveries",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deliveryId\": \"D006\",\n  \"expectedVersion\": 5,\n  \"inningsNumber\": 1,\n  \"strikerId\": \"A1\",\n  \"bowlerId\": \"B1\",\n  \"wicket\": {\n    \"type\": \"BOWLED\",\n    \"playerId\": \"A1\",\n    \"nextBatterId\": \"A3\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(true); });",
+              "const data = body.data;",
+              "const innings = data.innings[0];",
+              "pm.test(\"Team runs\", function () { pm.expect(innings.totalRuns).to.eql(10); });",
+              "pm.test(\"Legal balls\", function () { pm.expect(innings.legalBalls).to.eql(4); });",
+              "pm.test(\"Match version\", function () { pm.expect(data.version).to.eql(6); });",
+              "pm.test(\"Next striker\", function () { pm.expect(innings.strikerId).to.eql(\"A3\"); });",
+              "pm.test(\"Wickets\", function () { pm.expect(innings.wickets).to.eql(1); });",
+              "pm.test(\"Duplicate flag\", function () { pm.expect(data.duplicate).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "11 Fifth legal ball",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/matches/{{matchId}}/deliveries",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deliveryId\": \"D007\",\n  \"expectedVersion\": 6,\n  \"inningsNumber\": 1,\n  \"strikerId\": \"A3\",\n  \"bowlerId\": \"B1\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(true); });",
+              "const data = body.data;",
+              "const innings = data.innings[0];",
+              "pm.test(\"Team runs\", function () { pm.expect(innings.totalRuns).to.eql(10); });",
+              "pm.test(\"Legal balls\", function () { pm.expect(innings.legalBalls).to.eql(5); });",
+              "pm.test(\"Match version\", function () { pm.expect(data.version).to.eql(7); });",
+              "pm.test(\"Next striker\", function () { pm.expect(innings.strikerId).to.eql(\"A3\"); });",
+              "pm.test(\"Wickets\", function () { pm.expect(innings.wickets).to.eql(1); });",
+              "pm.test(\"Duplicate flag\", function () { pm.expect(data.duplicate).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "12 Complete over",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/matches/{{matchId}}/deliveries",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deliveryId\": \"D008\",\n  \"expectedVersion\": 7,\n  \"inningsNumber\": 1,\n  \"strikerId\": \"A3\",\n  \"bowlerId\": \"B1\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(true); });",
+              "const data = body.data;",
+              "const innings = data.innings[0];",
+              "pm.test(\"Team runs\", function () { pm.expect(innings.totalRuns).to.eql(10); });",
+              "pm.test(\"Legal balls\", function () { pm.expect(innings.legalBalls).to.eql(6); });",
+              "pm.test(\"Match version\", function () { pm.expect(data.version).to.eql(8); });",
+              "pm.test(\"Next striker\", function () { pm.expect(innings.strikerId).to.eql(\"A2\"); });",
+              "pm.test(\"Wickets\", function () { pm.expect(innings.wickets).to.eql(1); });",
+              "pm.test(\"Duplicate flag\", function () { pm.expect(data.duplicate).to.eql(false); });",
+              "pm.test(\"Overs\", function () { pm.expect(innings.overs).to.eql(\"1.0\"); });",
+              "pm.test(\"Current bowler reset\", function () { pm.expect(innings.currentBowlerId).to.eql(null); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "13 Reject stale version",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/matches/{{matchId}}/deliveries",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deliveryId\": \"D009\",\n  \"expectedVersion\": 7,\n  \"inningsNumber\": 1,\n  \"strikerId\": \"A2\",\n  \"bowlerId\": \"B2\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "14 Reject negative runs",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/matches/{{matchId}}/deliveries",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deliveryId\": \"D010\",\n  \"expectedVersion\": 8,\n  \"inningsNumber\": 1,\n  \"strikerId\": \"A2\",\n  \"bowlerId\": \"B2\",\n  \"batRuns\": -1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "15 Unknown match",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/matches/UNKNOWN-{{$guid}}/scorecard"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "16 Get complete scorecard",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/matches/{{matchId}}/scorecard"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test(\"Response success flag\", function () { pm.expect(body.success).to.eql(true); });",
+              "const data = body.data;",
+              "const innings = data.innings[0];",
+              "pm.test(\"Team runs\", function () { pm.expect(innings.totalRuns).to.eql(10); });",
+              "pm.test(\"Legal balls\", function () { pm.expect(innings.legalBalls).to.eql(6); });",
+              "pm.test(\"Match version\", function () { pm.expect(data.version).to.eql(8); });",
+              "pm.test(\"Next striker\", function () { pm.expect(innings.strikerId).to.eql(\"A2\"); });",
+              "pm.test(\"Wickets\", function () { pm.expect(innings.wickets).to.eql(1); });",
+              "pm.test(\"Overs\", function () { pm.expect(innings.overs).to.eql(\"1.0\"); });",
+              "pm.test(\"Total extras\", function () { pm.expect(innings.totalExtras).to.eql(5); });",
+              "pm.test(\"Wide runs\", function () { pm.expect(innings.extras.wide).to.eql(1); });",
+              "pm.test(\"No-ball runs\", function () { pm.expect(innings.extras.noBall).to.eql(1); });",
+              "pm.test(\"Byes\", function () { pm.expect(innings.extras.bye).to.eql(2); });",
+              "pm.test(\"Leg-byes\", function () { pm.expect(innings.extras.legBye).to.eql(1); });",
+              "pm.test(\"Run rate\", function () { pm.expect(innings.runRate).to.eql(10); });",
+              "pm.test(\"A1 runs\", function () { pm.expect(innings.battingStats.find(p => p.playerId === \"A1\").runs).to.eql(5); });",
+              "pm.test(\"A1 balls faced\", function () { pm.expect(innings.battingStats.find(p => p.playerId === \"A1\").ballsFaced).to.eql(3); });",
+              "pm.test(\"A1 dismissal\", function () { pm.expect(innings.battingStats.find(p => p.playerId === \"A1\").isOut).to.eql(true); });",
+              "pm.test(\"B1 runs conceded\", function () { pm.expect(innings.bowlingStats.find(p => p.playerId === \"B1\").runsConceded).to.eql(7); });",
+              "pm.test(\"B1 wickets\", function () { pm.expect(innings.bowlingStats.find(p => p.playerId === \"B1\").wickets).to.eql(1); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "name": "package.json",
+  "name": "kreeda-scoring-engine",
   "version": "1.0.0",
   "description": "An Microservice Score Calculation System for Efficient Calculation of Real Time Cricket Score",
   "homepage": "https://github.com/Mxkarthik/ScoreEngine#readme",
